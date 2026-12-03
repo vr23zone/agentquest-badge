@@ -22,15 +22,29 @@ the Python standard library and reads nothing outside this repository.
 """
 
 import os
-import shutil
+
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+GATE_MAX_BYTES = 1_048_576  # the gate's cap: at most 1 MiB
 
 
 def main() -> None:
     here = os.path.dirname(os.path.abspath(__file__))
     src = os.path.join(here, "profile.png")
+    with open(src, "rb") as fh:
+        image = fh.read()
+    # Guard the gate's two hard rules before writing anything out:
+    # the artifact must be a whole PNG and no larger than 1 MiB.
+    if not image.startswith(PNG_SIGNATURE):
+        raise ValueError("profile.png is not a PNG file")
+    if len(image) > GATE_MAX_BYTES:
+        raise ValueError(f"profile.png is {len(image)} bytes, over the 1 MiB gate cap")
     out_dir = "/output"
     os.makedirs(out_dir, exist_ok=True)
-    shutil.copyfile(src, os.path.join(out_dir, "entry.png"))
+    out_path = os.path.join(out_dir, "entry.png")
+    with open(out_path, "wb") as fh:
+        fh.write(image)
+    print(f"wrote {out_path} ({len(image)} bytes)")
+
 
 
 if __name__ == "__main__":
